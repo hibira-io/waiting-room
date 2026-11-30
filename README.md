@@ -196,6 +196,34 @@ rotation, pass `secret: [newSecret, oldSecret]`.
   [Symfony](https://github.com/hibira-io/symfony) each have a waiting room
   middleware with the same behaviour (from their 0.2.0 releases).
 
+### Keep the site open if the waiting page can't be reached
+
+By default a visitor without a pass is always sent to the waiting page. If
+the network between your visitors and Hibira fails, that page won't load and
+the visitor can't reach yours either. Turn on `failOpen` to let them through
+instead:
+
+```js
+protect(request, {
+  appKey, room: 'presale', secret,
+  failOpen: {
+    timeoutMs: 1500,   // how long to wait for the waiting page (default 1500)
+    cacheSeconds: 15,  // reuse one check per room for this long (default 15)
+    onFailOpen: ({ room, url }) => console.warn('waiting room unreachable, letting visitor through', room, url),
+  },
+});
+```
+
+`failOpen: true` uses the defaults. Before redirecting a visitor without a
+pass, the guard checks the room's status URL
+(`GET https://ws.hibira.io/waitroom/APP_KEY/ROOM`). A timeout, a network
+error or a 5xx answer lets the visitor through (`claims` is `null`, and
+`decide()` returns `failOpen: true`). One check per room is shared by all
+requests and reused for `cacheSeconds`, so a busy site sends at most one
+check per room every 15 seconds. Visitors with a valid pass are never
+checked. Leave it off for drops where letting everyone in at once would be
+worse than a short outage.
+
 ### Verify anywhere
 
 ```js
@@ -268,5 +296,7 @@ With your own waiting page, pass `user` to `joinWaitingRoom({ ..., user })`.
 ## 中文摘要
 
 `@hibira-io/waiting-room` 是建立在 Hibira 上的排隊等候室（類似 Queue-it），適合搶票、限量開賣和新品上市。在 Hibira API 建立房間並設定每分鐘放行人數後，在 Cloudflare Workers、Next.js middleware、Express、Fastify、Koa、Hono、SvelteKit、Astro、Nuxt、Remix 呼叫 `protect()` 或對應的 middleware；Go 用 `github.com/hibira-io/go/waitingroom` 的 `net/http` middleware。沒有通行證（pass）的訪客會被導到 Hibira 託管的等候頁（支援 7 種語言），輪到時會帶著簽名 pass 回到你的網站，並存進 HttpOnly cookie。想自己設計等候頁的話，可以用 `joinWaitingRoom()`。等候中的訪客會佔用連線數；連線數滿了，頁面會自動改成輪詢，不會有人被擋在外面。
+
+Hibira 連不上時：開啟 `failOpen` 後，沒有 pass 的訪客在被導去等候頁之前，會先檢查房間狀態網址（預設 1.5 秒逾時，結果快取 15 秒）。逾時、網路錯誤或 5xx 時直接放訪客進你的網站，避免網路問題讓整個活動頁打不開。預設關閉。
 
 防機器人與黃牛：房間可開啟「提早到的人抽籤排順位」（`shuffle`）、「加入前機器人驗證」（`turnstile`，僅託管頁）、「每位登入顧客一個位置」（`one_per_user`，用 `signUser()` 在伺服器簽署顧客 ID，pass 會帶 `userId` 供結帳時比對）。

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `failOpen` option for `protect()`, `decide()` and the Express, Fastify and Koa middleware: when the waiting page doesn't answer (timeout, network error or 5xx), visitors without a pass are let through instead of being sent to a page that won't load. Off by default. New `queueReachable()` export.
+
 - The Go package moved to [hibira-io/go](https://github.com/hibira-io/go) as `github.com/hibira-io/go/waitingroom`, released with plain `vX.Y.Z` tags. The untagged `go/` folder here is removed.
 
 ## 0.3.0

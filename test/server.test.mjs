@@ -125,3 +125,41 @@ test('koa middleware', async () => {
   assert.ok(ran);
   assert.equal(c.state.hibiraPass.room, 'presale');
 });
+
+test('failOpen lets visitors without a pass through when the waiting page does not answer', async () => {
+  let calls = 0;
+  const down = async () => {
+    calls++;
+    throw new Error('connect ETIMEDOUT');
+  };
+  const seen = [];
+  const o = { ...opts, room: 'fo-down', failOpen: { fetchImpl: down, onFailOpen: (i) => seen.push(i.room) } };
+  assert.equal(await protect(new Request('https://shop.example.com/drop'), o), null);
+  const d = await decide({ url: 'https://shop.example.com/cart', method: 'POST' }, o);
+  assert.deepEqual(d, { action: 'allow', claims: null, failOpen: true });
+  assert.equal(calls, 1, 'the probe result is reused');
+  assert.deepEqual(seen, ['fo-down', 'fo-down']);
+});
+
+test('failOpen keeps the queue when the waiting page answers', async () => {
+  const up = async (url) => {
+    assert.equal(url, 'https://ws.example.com/waitroom/wr-key/fo-up');
+    return new Response('{}', { status: 200 });
+  };
+  const res = await protect(new Request('https://shop.example.com/drop'), { ...opts, room: 'fo-up', failOpen: { fetchImpl: up } });
+  assert.equal(res.status, 302);
+});
+
+test('failOpen treats a 5xx and a slow answer as down', async () => {
+  const err = async () => new Response('', { status: 522 });
+  assert.equal((await decide({ url: 'https://shop.example.com/' }, { ...opts, room: 'fo-522', failOpen: { fetchImpl: err } })).action, 'allow');
+  const slow = (url, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
+  const t = Date.now();
+  assert.equal((await decide({ url: 'https://shop.example.com/' }, { ...opts, room: 'fo-slow', failOpen: { fetchImpl: slow, timeoutMs: 50 } })).action, 'allow');
+  assert.ok(Date.now() - t < 1000);
+});
+
+test('without failOpen nothing is probed', async () => {
+  const res = await protect(new Request('https://shop.example.com/drop'), { ...opts, room: 'fo-off' });
+  assert.equal(res.status, 302);
+});
