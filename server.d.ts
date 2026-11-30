@@ -30,15 +30,35 @@ export interface GuardOptions extends VerifyOptions {
   lang?: 'en' | 'zh-TW' | 'zh-CN' | 'ja' | 'ko' | 'th' | 'vi' | 'it' | 'fr';
   /** Default hibira_wr_<room> */
   cookieName?: string;
+  /**
+   * Let visitors without a pass through when the waiting page does not
+   * answer (timeout, network error or 5xx), instead of sending them to a
+   * page that will not load. Off by default.
+   */
+  failOpen?: boolean | FailOpenOptions;
+}
+
+export interface FailOpenOptions {
+  /** How long to wait for the waiting page. Default 1500. */
+  timeoutMs?: number;
+  /** How long a probe result is reused. Default 15. */
+  cacheSeconds?: number;
+  /** Called for each visitor let through because the waiting page did not answer. */
+  onFailOpen?: (info: { room: string; url: string }) => void;
+  /** For tests. */
+  fetchImpl?: typeof fetch;
 }
 
 export type Decision =
   | { action: 'allow'; claims: PassClaims }
+  | { action: 'allow'; claims: null; failOpen: true }
   | { action: 'redirect'; location: string; setCookie?: string; claims?: PassClaims }
   | { action: 'deny' };
 
 export function verifyPass(pass: string | null | undefined, options: VerifyOptions): Promise<PassClaims | null>;
 export function waitingRoomUrl(options: { appKey: string; room: string; returnUrl?: string; host?: string; lang?: string; user?: string }): string;
+/** Whether the room's waiting page answers; used by failOpen. */
+export function queueReachable(options: { appKey: string; room: string; host?: string; timeoutMs?: number; cacheSeconds?: number; fetchImpl?: typeof fetch; now?: number }): Promise<boolean>;
 export function decide(request: { url: string; method?: string; cookie?: string | null }, options: GuardOptions): Promise<Decision>;
 /** null: let the request through. Otherwise return the Response. */
 export function protect(request: Request, options: GuardOptions): Promise<Response | null>;

@@ -90,6 +90,44 @@ export function waitingRoomUrl({ appKey, room, returnUrl, host = DEFAULT_HOST, l
   return u.toString();
 }
 
+const probes = new Map();
+
+/**
+ * Whether the waiting page answers, for failOpen. One probe per room is
+ * shared by concurrent requests and remembered for a few seconds, so a busy
+ * site sends at most one probe per room every cacheSeconds.
+ */
+export async function queueReachable({ appKey, room, host = DEFAULT_HOST, timeoutMs = 1500, cacheSeconds = 15, fetchImpl = fetch, now = Date.now() } = {}) {
+  const key = host + '|' + appKey + '|' + room;
+  const hit = probes.get(key);
+  if (hit && (hit.pending || hit.until > now)) return hit.pending || hit.ok;
+  const url = new URL('/waitroom/' + encodeURIComponent(appKey) + '/' + encodeURIComponent(room), host).toString();
+  const pending = (async () => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const res = await fetchImpl(url, { method: 'GET', signal: ctl.signal, headers: { accept: 'application/json' } });
+      if (res.body && typeof res.body.cancel === 'function') res.body.cancel().catch(() => {});
+      return res.status < 500;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+  probes.set(key, { pending });
+  const ok = await pending;
+  if (probes.size > 256) probes.clear();
+  probes.set(key, { ok, until: Date.now() + cacheSeconds * 1000 });
+  return ok;
+}
+
+function failOpenOptions(opts) {
+  const f = opts.failOpen;
+  if (!f) return null;
+  return f === true ? {} : f;
+}
+
 function readCookie(header, name) {
   if (!header) return null;
   for (const part of header.split(';')) {
@@ -102,6 +140,9 @@ function readCookie(header, name) {
 /**
  * Decides what to do with a request, independent of the framework.
  * Returns { action: 'allow', claims } | { action: 'redirect', location, setCookie? } | { action: 'deny' }.
+ * With failOpen, a visitor without a pass is let through
+ * ({ action: 'allow', claims: null, failOpen: true }) when the waiting page
+ * does not answer, so an outage between the site and Hibira never blocks it.
  */
 export async function decide({ url, method = 'GET', cookie }, opts) {
   const { appKey, room, host, lang, cookieName = 'hibira_wr_' + opts.room } = opts;
@@ -123,6 +164,15 @@ export async function decide({ url, method = 'GET', cookie }, opts) {
   }
   const claims = await verifyPass(readCookie(cookie, cookieName), opts);
   if (claims) return { action: 'allow', claims };
+  const fo = failOpenOptions(opts);
+  if (fo && !(await queueReachable({ appKey, room, host, ...fo }))) {
+    if (typeof fo.onFailOpen === 'function') {
+      try {
+        fo.onFailOpen({ room, url: u.toString() });
+      } catch {}
+    }
+    return { action: 'allow', claims: null, failOpen: true };
+  }
   if (method !== 'GET' && method !== 'HEAD') return { action: 'deny' };
   return { action: 'redirect', location: waitingRoomUrl({ appKey, room, host, lang, returnUrl: u.toString() }) };
 }
