@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - `failOpen` option for `protect()`, `decide()` and the Express, Fastify and Koa middleware: when the waiting page doesn't answer (timeout, network error or 5xx), visitors without a pass are let through instead of being sent to a page that won't load. Off by default. New `queueReachable()` export.
 
