@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `templates/cloudflare`: a complete Worker with a Deploy to Cloudflare button. It puts the waiting room in front of any site behind Cloudflare, configured with Worker variables (app key, secret, room, protected and skipped paths, optional origin, language, fail-open), with no code to write. Not part of the npm package.
+- A complete Cloudflare Worker with a Deploy to Cloudflare button, in [hibira-io/cloudflare](https://github.com/hibira-io/cloudflare/tree/main/waiting-room). It puts the waiting room in front of any site behind Cloudflare, configured with Worker variables (app key, secret, room, protected and skipped paths, optional origin, language, fail-open), with no code to write.
 
 ## 0.4.0
 

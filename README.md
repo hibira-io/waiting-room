@@ -44,10 +44,10 @@ the next 500 in right away. The full API is in the
 
 ### Cloudflare Worker in front of any site, with no code
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/hibira-io/waiting-room/tree/main/templates/cloudflare)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/hibira-io/cloudflare/tree/main/waiting-room)
 
 If your site is behind Cloudflare, whatever it's built with, deploy the
-ready-made Worker in [`templates/cloudflare`](templates/cloudflare) to your
+ready-made Worker from [`hibira-io/cloudflare`](https://github.com/hibira-io/cloudflare/tree/main/waiting-room) to your
 own account. You enter your app key, secret, room and the paths to protect,
 then add a route such as `shop.example.com/drop*`. Nothing changes on your
 site.
@@ -193,7 +193,7 @@ rotation, pass `secret: [newSecret, oldSecret]`.
 ### Netlify, Amazon CloudFront and frameworks
 
 - Cloudflare, deployable in one click with no code:
-  [`templates/cloudflare`](templates/cloudflare).
+  [`hibira-io/cloudflare`](https://github.com/hibira-io/cloudflare/tree/main/waiting-room).
 - Netlify Edge Functions: [`templates/netlify`](templates/netlify).
 - Amazon CloudFront Functions (the secret stays in a KeyValueStore):
   [`templates/cloudfront`](templates/cloudfront).
@@ -307,7 +307,7 @@ With your own waiting page, pass `user` to `joinWaitingRoom({ ..., user })`.
 
 ## 中文摘要
 
-`@hibira-io/waiting-room` 是建立在 Hibira 上的排隊等候室（類似 Queue-it），適合搶票、限量開賣和新品上市。在 Hibira API 建立房間並設定每分鐘放行人數後，在 Cloudflare Workers、Next.js middleware、Express、Fastify、Koa、Hono、SvelteKit、Astro、Nuxt、Remix 呼叫 `protect()` 或對應的 middleware；Go 用 `github.com/hibira-io/go/waitingroom` 的 `net/http` middleware。沒有通行證（pass）的訪客會被導到 Hibira 託管的等候頁（支援 7 種語言），輪到時會帶著簽名 pass 回到你的網站，並存進 HttpOnly cookie。網站在 Cloudflare 後面的話，不用改程式：按「Deploy to Cloudflare」把 `templates/cloudflare` 的 Worker 部署到自己的帳號，填入 app key、secret、房間和要保護的路徑，再加上路由即可。想自己設計等候頁的話，可以用 `joinWaitingRoom()`。等候中的訪客會佔用連線數；連線數滿了，頁面會自動改成輪詢，不會有人被擋在外面。
+`@hibira-io/waiting-room` 是建立在 Hibira 上的排隊等候室（類似 Queue-it），適合搶票、限量開賣和新品上市。在 Hibira API 建立房間並設定每分鐘放行人數後，在 Cloudflare Workers、Next.js middleware、Express、Fastify、Koa、Hono、SvelteKit、Astro、Nuxt、Remix 呼叫 `protect()` 或對應的 middleware；Go 用 `github.com/hibira-io/go/waitingroom` 的 `net/http` middleware。沒有通行證（pass）的訪客會被導到 Hibira 託管的等候頁（支援 7 種語言），輪到時會帶著簽名 pass 回到你的網站，並存進 HttpOnly cookie。網站在 Cloudflare 後面的話，不用改程式：按「Deploy to Cloudflare」把 [`hibira-io/cloudflare`](https://github.com/hibira-io/cloudflare/tree/main/waiting-room) 的 Worker 部署到自己的帳號，填入 app key、secret、房間和要保護的路徑，再加上路由即可。想自己設計等候頁的話，可以用 `joinWaitingRoom()`。等候中的訪客會佔用連線數；連線數滿了，頁面會自動改成輪詢，不會有人被擋在外面。
 
 Hibira 連不上時：開啟 `failOpen` 後，沒有 pass 的訪客在被導去等候頁之前，會先檢查房間狀態網址（預設 1.5 秒逾時，結果快取 15 秒）。逾時、網路錯誤或 5xx 時直接放訪客進你的網站，避免網路問題讓整個活動頁打不開。預設關閉。
 
