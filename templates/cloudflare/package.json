@@ -1,0 +1,29 @@
+{
+  "name": "hibira-waiting-room-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A Hibira virtual waiting room as a Cloudflare Worker in front of your site",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@hibira-io/waiting-room": "^0.4.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "HIBIRA_KEY": { "description": "Your app key, from your app page at [hibira.io](https://hibira.io/console)." },
+      "HIBIRA_SECRET": { "description": "Your app secret, from the same page. It checks the passes; it never leaves this Worker." },
+      "HIBIRA_ROOM": { "description": "The waiting room's name, for example `presale`. Create it in the portal, with your site in its return URLs." },
+      "PROTECT_PATHS": { "description": "Paths that need a pass, comma-separated. `*` matches anything, for example `/drop,/drop/*,/checkout*`." },
+      "SKIP_PATHS": { "description": "Paths that load without a pass even under the protected ones, such as styles and images." },
+      "ORIGIN": { "description": "Leave empty when the Worker runs on a route in front of your site. Set it, for example `https://shop.example.com`, to try the Worker on its workers.dev URL." },
+      "HIBIRA_LANG": { "description": "The waiting page's language (`en`, `zh-TW`, `ja`, ...). Empty follows the visitor's browser." },
+      "FAIL_OPEN": { "description": "`true` lets visitors through if the waiting page can't be reached, instead of holding them." }
+    }
+  }
+}
