@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `templates/cloudflare`: a complete Worker with a Deploy to Cloudflare button. It puts the waiting room in front of any site behind Cloudflare, configured with Worker variables (app key, secret, room, protected and skipped paths, optional origin, language, fail-open), with no code to write. Not part of the npm package.
+
 ## 0.4.0
 
 - `failOpen` option for `protect()`, `decide()` and the Express, Fastify and Koa middleware: when the waiting page doesn't answer (timeout, network error or 5xx), visitors without a pass are let through instead of being sent to a page that won't load. Off by default. New `queueReachable()` export.
