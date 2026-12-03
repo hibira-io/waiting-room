@@ -63,6 +63,11 @@ For local testing, put `HIBIRA_SECRET=...` in `.dev.vars` and run
 
 ## Good to know
 
+- **Maintenance and reopening.** Leave the Worker in place during planned
+  maintenance: set a maintenance window on the room in the portal and the line
+  holds still while visitors keep their place, and the waiting page shows when
+  you are back. A warm-up starts the line at a tenth of the pace when it moves
+  again and climbs to full speed. Nothing changes in the Worker.
 - **Secret rotation.** While you rotate the app secret, add the old one as
   `HIBIRA_PREVIOUS_SECRET` (`npx wrangler secret put HIBIRA_PREVIOUS_SECRET`)
   so passes signed before the rotation keep working. Remove it afterwards.
@@ -80,3 +85,5 @@ For local testing, put `HIBIRA_SECRET=...` in `.dev.vars` and run
 ## 中文摘要
 
 這是一個可以一鍵部署到你自己 Cloudflare 帳號的 Worker，放在網站前面當等候室的門口。按上方 **Deploy to Cloudflare**，填入 `HIBIRA_KEY`、`HIBIRA_SECRET`、`HIBIRA_ROOM` 和要保護的路徑，再到 Worker 的 **Settings → Domains & Routes** 加上路由（例如 `shop.example.com/drop*`）就完成了。沒有 pass 的訪客會被導到 Hibira 排隊頁，輪到時帶著簽名 pass 回來，Worker 在邊緣直接驗證（不用連回 Hibira）後放行到你的原站。排隊速度、暫停、放人、結束都在 Hibira 後台操作，不用重新部署。Workers 免費方案每天 10 萬次請求，只有受保護路由上的請求會計算。
+
+維護時不用動 Worker：在後台替等候室設定維護時段，隊伍會停住、訪客保留位置，等候頁顯示恢復時間；搭配暖機，恢復時先用十分之一的速度放行，再慢慢加到全速。
