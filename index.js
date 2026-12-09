@@ -12,7 +12,8 @@ const STATUS_EVENT = 'hibira:waitroom-status';
 /**
  * Joins a room and follows the line.
  * Pass `user`, a token your server signs (see the README), for rooms that give
- * one place per signed-in customer.
+ * one place per signed-in customer, and `code`, an access code or a signed
+ * invite, to skip the line or join an invite-only room.
  * Callbacks: onUpdate({ number, position, ahead, etaMinutes, drawPending, status }),
  * onTurn({ pass, number, expiresAt, redirect(url) }), onClosed(status), onError(err).
  * Returns { leave() }.
@@ -22,6 +23,7 @@ export function joinWaitingRoom({
   room,
   host = DEFAULT_HOST,
   user,
+  code,
   wsHost = host === DEFAULT_HOST ? DEFAULT_EDGE_HOST : host,
   storage = typeof localStorage !== 'undefined' ? localStorage : null,
   onUpdate,
@@ -37,6 +39,7 @@ export function joinWaitingRoom({
   let ticket = null;
   let number = 0;
   let drawPending = false;
+  let codeError;
   let redraw = false;
   let status = null;
   let stopped = false;
@@ -89,21 +92,30 @@ export function joinWaitingRoom({
     if (number <= s.admitted) return takeTurn();
     const position = number - s.admitted;
     const moving = s.state === 'open' && s.admit_per_minute > 0 && !(s.starts_at && Date.parse(s.starts_at) > Date.now());
-    if (onUpdate) onUpdate({ number, position, ahead: position - 1, etaMinutes: moving ? position / s.admit_per_minute : null, drawPending: false, status: s });
+    const u = { number, position, ahead: position - 1, etaMinutes: moving ? position / s.admit_per_minute : null, drawPending: false, status: s };
+    if (codeError) u.codeError = codeError;
+    if (onUpdate) onUpdate(u);
   }
 
   async function join() {
     try {
       const body = {};
       if (ticket) body.ticket = ticket;
+      else if (code) body.code = code;
       if (user) body.user = user;
       const res = await post('/join', body);
       if (res.status === 200 || res.status === 201) {
         ticket = res.j.ticket;
         number = res.j.number;
         drawPending = !!res.j.draw_pending;
+        if (res.j.code_error) codeError = res.j.code_error;
         backoff = 1000;
         save();
+        // An access code that skips the line: take the pass now.
+        if (res.j.priority) {
+          status = res.j;
+          return takeTurn();
+        }
         update(res.j);
       } else if (res.status === 409 && res.j.status) {
         update(res.j.status);
@@ -164,7 +176,7 @@ export function joinWaitingRoom({
     if (!WS || stopped) return;
     const u = new URL('/app/' + encodeURIComponent(key), wsHost);
     u.protocol = u.protocol === 'http:' ? 'ws:' : 'wss:';
-    u.search = 'protocol=7&client=hibira-waiting-room&version=0.4.0';
+    u.search = 'protocol=7&client=hibira-waiting-room&version=0.5.0';
     try { ws = new WS(u.toString()); } catch { ws = null; return; }
     ws.onmessage = (m) => {
       let fr;

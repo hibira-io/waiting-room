@@ -1,6 +1,6 @@
 {
   "name": "@hibira-io/waiting-room",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Virtual waiting room for ticket drops and launches on Hibira: check the signed pass at the edge (Cloudflare Workers, Next.js middleware, Express) and build custom queue pages",
   "keywords": [
     "waiting-room",
@@ -10,6 +10,9 @@
     "flash-sale",
     "rate-limit",
     "cloudflare-workers",
+    "fastly-compute",
+    "akamai-edgeworkers",
+    "cloudfront",
     "nextjs-middleware",
     "express",
     "pusher",

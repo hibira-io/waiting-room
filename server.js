@@ -81,12 +81,30 @@ export async function signUser({ secret, room, userId, ttlSeconds = 3600, now = 
   return id + '.' + exp + '.' + Array.from(sig, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/**
+ * Signs a one-time invite for a room: an access code of its own for one
+ * guest, which skips the line (kind 'skip') or lets them into an
+ * invite-only line (kind 'join'). inviteId is 1 to 128 characters without
+ * "." (an order or guest ID); ttlSeconds is at most 30 days. Send it as
+ * `code` in waitingRoomUrl or joinWaitingRoom.
+ */
+export async function signInvite({ secret, room, inviteId, kind = 'skip', ttlSeconds = 7 * 24 * 3600, now = Date.now() } = {}) {
+  const id = String(inviteId ?? '');
+  if (!id || id.length > 128 || id.includes('.')) throw new Error('signInvite: inviteId must be 1 to 128 characters without "."');
+  if (kind !== 'skip' && kind !== 'join') throw new Error('signInvite: kind must be "skip" or "join"');
+  const exp = Math.floor(now / 1000) + Math.min(Math.max(1, Math.floor(ttlSeconds)), 30 * 24 * 3600);
+  const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode('hibira-waitroom-invite.' + room + '.' + id + '.' + kind + '.' + exp)));
+  return id + '.' + kind + '.' + exp + '.' + Array.from(sig, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** The hosted waiting page address for a room. */
-export function waitingRoomUrl({ appKey, room, returnUrl, host = DEFAULT_HOST, lang, user } = {}) {
+export function waitingRoomUrl({ appKey, room, returnUrl, host = DEFAULT_HOST, lang, user, code } = {}) {
   const u = new URL('/wait/' + encodeURIComponent(appKey) + '/' + encodeURIComponent(room), host);
   if (returnUrl) u.searchParams.set('return', String(returnUrl));
   if (lang) u.searchParams.set('lang', lang);
   if (user) u.searchParams.set('user', user);
+  if (code) u.searchParams.set('code', code);
   return u.toString();
 }
 

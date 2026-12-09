@@ -163,3 +163,15 @@ test('without failOpen nothing is probed', async () => {
   const res = await protect(new Request('https://shop.example.com/drop'), { ...opts, room: 'fo-off' });
   assert.equal(res.status, 302);
 });
+
+test('signInvite matches the server format', async () => {
+  const { signInvite, waitingRoomUrl } = await import('../server.js');
+  const now = 1764500000000;
+  const inv = await signInvite({ secret: 's3cret', room: 'drop', inviteId: 'guest-1', kind: 'skip', ttlSeconds: 3600, now });
+  const exp = 1764500000 + 3600;
+  const { createHmac } = await import('node:crypto');
+  assert.equal(inv, `guest-1.skip.${exp}.` + createHmac('sha256', 's3cret').update(`hibira-waitroom-invite.drop.guest-1.skip.${exp}`).digest('hex'));
+  await assert.rejects(signInvite({ secret: 's', room: 'r', inviteId: 'a.b' }));
+  await assert.rejects(signInvite({ secret: 's', room: 'r', inviteId: 'a', kind: 'front' }));
+  assert.match(waitingRoomUrl({ appKey: 'k', room: 'drop', code: inv }), /[?&]code=guest-1\.skip\./);
+});

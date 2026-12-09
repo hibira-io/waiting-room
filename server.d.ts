@@ -56,7 +56,7 @@ export type Decision =
   | { action: 'deny' };
 
 export function verifyPass(pass: string | null | undefined, options: VerifyOptions): Promise<PassClaims | null>;
-export function waitingRoomUrl(options: { appKey: string; room: string; returnUrl?: string; host?: string; lang?: string; user?: string }): string;
+export function waitingRoomUrl(options: { appKey: string; room: string; returnUrl?: string; host?: string; lang?: string; user?: string; code?: string }): string;
 /** Whether the room's waiting page answers; used by failOpen. */
 export function queueReachable(options: { appKey: string; room: string; host?: string; timeoutMs?: number; cacheSeconds?: number; fetchImpl?: typeof fetch; now?: number }): Promise<boolean>;
 export function decide(request: { url: string; method?: string; cookie?: string | null }, options: GuardOptions): Promise<Decision>;
@@ -70,3 +70,6 @@ export function koaWaitingRoom(options: GuardOptions): (ctx: any, next: () => Pr
 
 /** Signs a user token for rooms with one place per signed-in customer. */
 export function signUser(options: { secret: string; room: string; userId: string; ttlSeconds?: number; now?: number }): Promise<string>;
+
+/** Signs a one-time invite (an access code for one guest): 'skip' goes straight in, 'join' opens an invite-only line. ttlSeconds is at most 30 days (default 7). */
+export function signInvite(options: { secret: string; room: string; inviteId: string; kind?: 'skip' | 'join'; ttlSeconds?: number; now?: number }): Promise<string>;

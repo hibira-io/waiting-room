@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.5.0
+
+- Access codes and invites: `joinWaitingRoom({ code })` sends an access code or a signed invite. A code that skips the line goes straight to `onTurn`; a refused code in an invite-only room reaches `onError` with `err.code`. `signInvite()` and `waitingRoomUrl({ code })` in `@hibira-io/waiting-room/server`. Needs a paid waiting room plan.
+- Fastly Compute template ([`templates/fastly`](templates/fastly)) and Akamai EdgeWorkers template ([`templates/akamai`](templates/akamai)).
+
 - A complete Cloudflare Worker with a Deploy to Cloudflare button, in [hibira-io/cloudflare](https://github.com/hibira-io/cloudflare/tree/main/waiting-room). It puts the waiting room in front of any site behind Cloudflare, configured with Worker variables (app key, secret, room, protected and skipped paths, optional origin, language, fail-open), with no code to write.
 
 ## 0.4.0

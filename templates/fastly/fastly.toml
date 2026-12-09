@@ -1,0 +1,24 @@
+# https://www.fastly.com/documentation/reference/compute/fastly-toml/
+manifest_version = 3
+name = "hibira-waiting-room"
+description = "Hibira waiting room in front of your origin"
+language = "javascript"
+
+[scripts]
+build = "npm run build"
+
+[local_server]
+  [local_server.backends.origin]
+  url = "https://shop.example.com"
+
+  [local_server.config_stores.hibira]
+  format = "inline-toml"
+  [local_server.config_stores.hibira.contents]
+  app_key = "REPLACE_WITH_APP_KEY"
+  room = "presale"
+  protect = "/drop"
+
+  [local_server.secret_stores]
+  [[local_server.secret_stores.hibira]]
+  key = "app_secret"
+  env = "HIBIRA_SECRET"

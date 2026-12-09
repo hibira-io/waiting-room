@@ -1,0 +1,4 @@
+{
+  "edgeworker-version": "1.0.0",
+  "description": "Hibira waiting room: checks the signed pass at the edge"
+}
