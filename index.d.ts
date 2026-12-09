@@ -9,6 +9,8 @@ export interface WaitingRoomStatus {
   starts_at?: string;
   /** Early arrivals get random places at starts_at. */
   shuffle?: boolean;
+  /** Joining needs an access code or a signed invite. */
+  invite_only?: boolean;
   channel: string;
   at: number;
 }
@@ -22,6 +24,8 @@ export interface QueueUpdate {
   etaMinutes: number | null;
   /** True until the start time's draw deals this visitor a place (number and position are 0 meanwhile). */
   drawPending: boolean;
+  /** Why the code sent along didn't count, when the room put the visitor in line anyway. */
+  codeError?: 'bad_code' | 'code_expired';
   status: WaitingRoomStatus;
 }
 
@@ -41,6 +45,8 @@ export interface JoinOptions {
   host?: string;
   /** A user token signed by your server, for rooms with one place per signed-in customer. */
   user?: string;
+  /** An access code or a signed invite: skips the line or opens an invite-only room. Refused codes in an invite-only room reach onError with code 'code_required', 'bad_code', 'code_expired' or 'code_used_up'. */
+  code?: string;
   /** WebSocket base URL. Defaults to https://ws-edge.hibira.io with the default host (the edge, where queued visitors have a connection pool of their own), else to host. */
   wsHost?: string;
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;

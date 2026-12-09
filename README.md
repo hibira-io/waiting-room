@@ -190,13 +190,23 @@ in any browser while it's valid. If each queue number may check out only
 once, record `ticketId` at checkout and refuse a repeat. During a secret
 rotation, pass `secret: [newSecret, oldSecret]`.
 
-### Netlify, Amazon CloudFront and frameworks
+### Netlify, Amazon CloudFront, Fastly, Akamai and frameworks
 
 - Cloudflare, deployable in one click with no code:
   [`hibira-io/cloudflare`](https://github.com/hibira-io/cloudflare/tree/main/waiting-room).
 - Netlify Edge Functions: [`templates/netlify`](templates/netlify).
 - Amazon CloudFront Functions (the secret stays in a KeyValueStore):
   [`templates/cloudfront`](templates/cloudfront).
+- Fastly Compute (settings in a config store, the secret in a secret
+  store): [`templates/fastly`](templates/fastly).
+- Akamai EdgeWorkers (settings and the secret in Property Manager
+  variables): [`templates/akamai`](templates/akamai).
+- Mobile apps: the iOS, Android and React Native SDKs queue inside the app
+  and hand you the pass; send it to your API as the `hibira_wr_<room>`
+  cookie and every gate above lets it through
+  ([iOS](https://github.com/hibira-io/hibira-push-ios),
+  [Android](https://github.com/hibira-io/hibira-push-android),
+  [React Native](https://github.com/hibira-io/react-native)).
 - Server frameworks: the Hibira packages for
   [Laravel](https://github.com/hibira-io/laravel),
   [Python (FastAPI, Starlette, Flask)](https://github.com/hibira-io/python),
@@ -295,6 +305,32 @@ if (!claims || claims.userId !== session.customerId) return deny();
 
 With your own waiting page, pass `user` to `joinWaitingRoom({ ..., user })`.
 
+## Access codes and invites
+
+On paid waiting room plans, a room can let some visitors skip the line
+(press, staff, VIPs) or be invite-only (a members' presale). Set
+`access_codes` and `invite_only` on the room (portal room settings, the
+signed API or the MCP server). A shared code is
+`{ code, kind: 'skip' | 'join', max_uses, expires_at, label }`: `skip` goes
+straight in, `join` gets a normal place in an invite-only line.
+
+For one code per guest, sign invites on your server. Each works once:
+
+```js
+import { signInvite, waitingRoomUrl } from '@hibira-io/waiting-room/server';
+
+const code = await signInvite({ secret: APP_SECRET, room: 'presale', inviteId: order.id, kind: 'skip', ttlSeconds: 7 * 86400 });
+const link = waitingRoomUrl({ appKey: 'APP_KEY', room: 'presale', returnUrl: 'https://shop.example.com/drop', code });
+```
+
+Shared codes go in the link the same way (`code: 'PRESS2026'`), or the
+visitor types them on the hosted page. With your own waiting page, pass
+`code` to `joinWaitingRoom({ ..., code })`: a code that skips the line goes
+straight to `onTurn`, and a refused code in an invite-only room reaches
+`onError` with `err.code` (`code_required`, `bad_code`, `code_expired`,
+`code_used_up`). The pass keeps its format (`number` is 0 for a visitor who
+skipped), so nothing changes at your gate.
+
 ## Notes
 
 - Waiting visitors use one connection each, which counts toward your plan's
@@ -312,3 +348,5 @@ With your own waiting page, pass `user` to `joinWaitingRoom({ ..., user })`.
 Hibira 連不上時：開啟 `failOpen` 後，沒有 pass 的訪客在被導去等候頁之前，會先檢查房間狀態網址（預設 1.5 秒逾時，結果快取 15 秒）。逾時、網路錯誤或 5xx 時直接放訪客進你的網站，避免網路問題讓整個活動頁打不開。預設關閉。
 
 防機器人與黃牛：房間可開啟「提早到的人抽籤排順位」（`shuffle`）、「加入前機器人驗證」（`turnstile`，僅託管頁）、「每位登入顧客一個位置」（`one_per_user`，用 `signUser()` 在伺服器簽署顧客 ID，pass 會帶 `userId` 供結帳時比對）。
+
+存取碼與邀請（付費等候室方案）：房間設定 `access_codes`（`skip` 直接入場、`join` 可在僅限受邀的隊伍排隊）與 `invite_only`；一位來賓一組的一次性邀請用 `signInvite()` 在伺服器簽發，連結加 `code` 或在 `joinWaitingRoom({ code })` 帶入。新增 Fastly Compute（`templates/fastly`）與 Akamai EdgeWorkers（`templates/akamai`）範本；手機 App 可用 iOS、Android、React Native SDK 排隊，把 pass 當成 `hibira_wr_<room>` cookie 送到你的 API。
