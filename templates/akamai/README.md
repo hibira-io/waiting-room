@@ -8,6 +8,10 @@ your origin never sees visitors who haven't been admitted.
 
 ## Set up
 
+Your first [waiting room](https://hibira.io/portal/waiting-rooms) gives you the
+key and the secret used below; no app is needed. The secret is shown once, so
+copy it then.
+
 1. In Property Manager, add these
    [user-defined variables](https://techdocs.akamai.com/property-mgr/docs/user-defined-vars)
    to the property. Set the secret ones to **Sensitive**, so they never
@@ -15,9 +19,9 @@ your origin never sees visitors who haven't been admitted.
 
    | Variable | Value |
    | --- | --- |
-   | `PMUSER_HIBIRA_KEY` | your app key |
+   | `PMUSER_HIBIRA_KEY` | your site key, on [Connect your site](https://hibira.io/portal/waiting-rooms/site) |
    | `PMUSER_HIBIRA_ROOM` | the room ID, for example `presale` |
-   | `PMUSER_HIBIRA_SECRET` | the app secret (Sensitive) |
+   | `PMUSER_HIBIRA_SECRET` | the server secret (Sensitive) |
    | `PMUSER_HIBIRA_PREVIOUS_SECRET` | the old secret during a rotation (Sensitive, optional) |
    | `PMUSER_HIBIRA_LANG` | optional, for example `ja` |
 
@@ -32,9 +36,9 @@ your origin never sees visitors who haven't been admitted.
 3. Add the EdgeWorkers behavior with that ID under a match rule for the
    protected paths (for example path `/drop/*`), and activate the property.
    Leave static files the page needs (CSS, JS, images) outside the rule.
-4. Create the room in the portal or with the
-   [waiting rooms API](https://hibira.io/guides/waiting-room), with your
-   site in `return_urls`.
+4. Add your site to the room's return URLs, in the
+   [portal](https://hibira.io/portal/waiting-rooms) or with the
+   [waiting rooms API](https://hibira.io/guides/waiting-room) (`return_urls`).
 
 ## Notes
 
@@ -46,4 +50,4 @@ your origin never sees visitors who haven't been admitted.
 - The pass format is documented in the
   [package README](../../README.md#verify-anywhere).
 
-中文摘要：Akamai EdgeWorker 在 `onClientRequest` 用內建 `crypto` 模組（HMAC-SHA256）驗證等候室 pass。app key、房間、app secret 放在 Property Manager 的 `PMUSER_HIBIRA_*` 變數（secret 設為 Sensitive），把 `main.js` 與 `bundle.json` 打包上傳，再在受保護路徑的規則加上 EdgeWorkers behavior。
+中文摘要：Akamai EdgeWorker 在 `onClientRequest` 用內建 `crypto` 模組（HMAC-SHA256）驗證等候室 pass。建立第一個等候室就會拿到 key 和 secret，不用先建立應用程式。key、房間、secret 放在 Property Manager 的 `PMUSER_HIBIRA_*` 變數（secret 設為 Sensitive），把 `main.js` 與 `bundle.json` 打包上傳，再在受保護路徑的規則加上 EdgeWorkers behavior。

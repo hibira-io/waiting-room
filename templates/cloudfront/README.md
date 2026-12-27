@@ -6,26 +6,30 @@ room in front of one cache behavior, for example `/drop*`. It checks the
 pass at the edge, so your origin never sees visitors who haven't been
 admitted.
 
-The app secret goes in a
+The server secret goes in a
 [KeyValueStore](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/kvs-with-functions.html),
 not in the code.
 
 ## Set up
 
-1. Create a KeyValueStore and add the key `hibira_secret` with your app
-   secret (from your app page at hibira.io). During a secret rotation, add
+Your first [waiting room](https://hibira.io/portal/waiting-rooms) gives you the
+key and the secret used below; no app is needed. The secret is shown once, so
+copy it then.
+
+1. Create a KeyValueStore and add the key `hibira_secret` with your
+   server secret. During a secret rotation, add
    `hibira_previous_secret` too.
 2. Create a function from `waiting-room.js`, runtime `cloudfront-js-2.0`.
    Associate the KeyValueStore with it. Fill in `KVS_ID` (the store's ID),
-   `APP_KEY` and `ROOM`, and optionally `LANG`.
+   `APP_KEY` (your site key, on [Connect your site](https://hibira.io/portal/waiting-rooms/site)) and `ROOM`, and optionally `LANG`.
 3. Publish the function. On the cache behavior for the protected path (for
    example `/drop*`), add it as a **Viewer request** function. Forward the
    `hibira_wr_<room>` cookie and the `hibira_pass` query string to the
    function. The cache policy can stay as it is: the function runs before
    the cache.
-4. Create the room with the
-   [waiting rooms API](https://github.com/hibira-io/pusher-server/blob/master/docs/waiting-rooms.md),
-   with your site in `return_urls`.
+4. Add your site to the room's return URLs, in the
+   [portal](https://hibira.io/portal/waiting-rooms) or with the
+   [waiting rooms API](https://hibira.io/guides/waiting-room) (`return_urls`).
 
 Static files the page needs (CSS, JS, images) can live under another
 behavior, so they load without a pass.
@@ -72,6 +76,6 @@ in the Hibira Terraform provider.
   `POST /apps/APP_ID/waiting_rooms/ROOM/verify`.
 - Non-GET requests without a pass get a `403`.
 
-中文摘要：CloudFront Function（viewer request）在邊緣驗證等候室 pass。app
-secret 放在 KeyValueStore 的 `hibira_secret`，填入 `KVS_ID`、`APP_KEY`、`ROOM`
+中文摘要：CloudFront Function（viewer request）在邊緣驗證等候室 pass。建立第一個
+等候室就會拿到 key 和 secret，不用先建立應用程式。secret 放在 KeyValueStore 的 `hibira_secret`，填入 `KVS_ID`、`APP_KEY`、`ROOM`
 後掛到要保護的 cache behavior 即可。沒有 pass 的訪客會被導到 Hibira 排隊頁。
