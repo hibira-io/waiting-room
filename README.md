@@ -48,7 +48,7 @@ the next 500 in right away. The full API is in the
 
 If your site is behind Cloudflare, whatever it's built with, deploy the
 ready-made Worker from [`hibira-io/cloudflare`](https://github.com/hibira-io/cloudflare/tree/main/waiting-room) to your
-own account. You enter your app key, secret, room and the paths to protect,
+own account. You enter your site key, secret, room and the paths to protect,
 then add a route such as `shop.example.com/drop*`. Nothing changes on your
 site.
 
